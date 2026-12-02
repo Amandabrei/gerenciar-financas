@@ -1,5 +1,4 @@
 import axios from 'axios'
-import type { AuthCredentials } from '../types/user'
 import type {
   AccountBalanceResponse,
   DailyExpense,
@@ -13,24 +12,21 @@ interface TransactionFilters {
   type?: TransactionType
 }
 
-function createApi(credentials: AuthCredentials) {
+function createApi(accessToken: string) {
   return axios.create({
     baseURL: '/api',
-    auth: {
-      username: credentials.email,
-      password: credentials.password,
-    },
     headers: {
       'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
     },
   })
 }
 
 export async function getAccountBalance(
   userId: string | number,
-  credentials: AuthCredentials,
+  accessToken: string,
 ): Promise<AccountBalanceResponse> {
-  const api = createApi(credentials)
+  const api = createApi(accessToken)
   const response = await api.get<AccountBalanceResponse>(
     `/accounts/${userId}/balance`,
   )
@@ -38,10 +34,10 @@ export async function getAccountBalance(
 }
 
 export async function getTransactions(
-  credentials: AuthCredentials,
+  accessToken: string,
   filters: TransactionFilters = {},
 ): Promise<TransactionResponse[]> {
-  const api = createApi(credentials)
+  const api = createApi(accessToken)
   const response = await api.get<TransactionResponse[]>('/transactions', {
     params: filters,
   })
@@ -49,11 +45,11 @@ export async function getTransactions(
 }
 
 export async function getDailyExpenses(
-  credentials: AuthCredentials,
+  accessToken: string,
   startDate: string,
   endDate: string,
 ): Promise<DailyExpense[]> {
-  const api = createApi(credentials)
+  const api = createApi(accessToken)
   const response = await api.get<DailyExpense[]>(
     '/transactions/analytics/day',
     {
@@ -77,10 +73,10 @@ interface CreateTransferRequest extends CreateTransactionRequest {
 }
 
 export async function createDeposit(
-  credentials: AuthCredentials,
+  accessToken: string,
   request: CreateTransactionRequest,
 ): Promise<TransactionResponse> {
-  const api = createApi(credentials)
+  const api = createApi(accessToken)
   const response = await api.post<TransactionResponse>(
     '/transactions/deposits',
     request,
@@ -89,10 +85,10 @@ export async function createDeposit(
 }
 
 export async function createWithdrawal(
-  credentials: AuthCredentials,
+  accessToken: string,
   request: CreateTransactionRequest,
 ): Promise<TransactionResponse> {
-  const api = createApi(credentials)
+  const api = createApi(accessToken)
   const response = await api.post<TransactionResponse>(
     '/transactions/withdrawal',
     request,
@@ -101,10 +97,10 @@ export async function createWithdrawal(
 }
 
 export async function createPurchase(
-  credentials: AuthCredentials,
+  accessToken: string,
   request: CreatePurchaseRequest,
 ): Promise<TransactionResponse> {
-  const api = createApi(credentials)
+  const api = createApi(accessToken)
   const response = await api.post<TransactionResponse>(
     '/transactions/purchase',
     request,
@@ -113,13 +109,36 @@ export async function createPurchase(
 }
 
 export async function createTransfer(
-  credentials: AuthCredentials,
+  accessToken: string,
   request: CreateTransferRequest,
 ): Promise<TransactionResponse> {
-  const api = createApi(credentials)
+  const api = createApi(accessToken)
   const response = await api.post<TransactionResponse>(
     '/transactions/transfers',
     request,
   )
   return response.data
+}
+
+export async function downloadTransactionReport(
+  accessToken: string,
+  startDate: string,
+  endDate: string,
+): Promise<void> {
+  const api = createApi(accessToken)
+  const response = await api.get('/transactions/report', {
+    params: { startDate, endDate },
+    responseType: 'blob',
+  })
+
+  const file = new Blob([response.data], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(file)
+  const link = document.createElement('a')
+
+  link.href = url
+  link.download = 'relatorio-transacoes.csv'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }

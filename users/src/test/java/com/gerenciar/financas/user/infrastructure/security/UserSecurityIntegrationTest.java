@@ -1,5 +1,6 @@
 package com.gerenciar.financas.user.infrastructure.security;
 
+import com.gerenciar.financas.user.application.service.JwtTokenService;
 import com.gerenciar.financas.user.application.port.in.CreateUserUseCase;
 import com.gerenciar.financas.user.core.model.User;
 
@@ -35,6 +36,9 @@ class UserSecurityIntegrationTest {
 
     @Autowired
     private CreateUserUseCase createUserUseCase;
+
+    @Autowired
+    private JwtTokenService jwtTokenService;
 
     @Test
     void deveRetornar401QuandoUsuarioNaoEstiverAutenticado()
@@ -237,6 +241,105 @@ class UserSecurityIntegrationTest {
 
         mockMvc.perform(multipart("/users/import")
                         .file(file))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void deveAutenticarUsuarioERetornarTokenJwt() throws Exception {
+
+        User user = createUser();
+
+        mockMvc.perform(post("/users/authenticate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "email": "%s",
+                              "password": "%s"
+                            }
+                            """.formatted(user.getEmail(), USER_PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresIn").value(900))
+                .andExpect(jsonPath("$.id").value(user.getId().toString()))
+                .andExpect(jsonPath("$.email").value(user.getEmail()))
+                .andExpect(jsonPath("$.name").value(user.getName()))
+                .andExpect(jsonPath("$.password").doesNotExist());
+    }
+
+    @Test
+    void deveRetornar401QuandoSenhaDoLoginEstiverIncorreta()
+            throws Exception {
+
+        User user = createUser();
+
+        mockMvc.perform(post("/users/authenticate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "email": "%s",
+                              "password": "SenhaIncorreta"
+                            }
+                            """.formatted(user.getEmail())))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void deveRetornar401QuandoEmailDoLoginNaoExistir()
+            throws Exception {
+
+        mockMvc.perform(post("/users/authenticate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "email": "inexistente@email.com",
+                              "password": "SenhaUsuario123"
+                            }
+                            """))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void devePermitirConsultaDoProprioUsuarioComJwt()
+            throws Exception {
+
+        User user = createUser();
+        String token = jwtTokenService.generateToken(user);
+
+        mockMvc.perform(get("/users/{id}", user.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(user.getId().toString()))
+                .andExpect(jsonPath("$.email").value(user.getEmail()));
+    }
+
+    @Test
+    void deveRetornar403QuandoJwtTentarConsultarOutroUsuario()
+            throws Exception {
+
+        User authenticatedUser = createUser();
+        User anotherUser = createUser();
+
+        String token = jwtTokenService.generateToken(authenticatedUser);
+
+        mockMvc.perform(get("/users/{id}", anotherUser.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void deveRetornar401QuandoTokenJwtEstiverAdulterado()
+            throws Exception {
+
+        User user = createUser();
+        String token = jwtTokenService.generateToken(user);
+
+        String tamperedToken = token.substring(0, token.length() - 1)
+                + (token.endsWith("a") ? "b" : "a");
+
+        mockMvc.perform(get("/users/{id}", user.getId())
+                        .header(HttpHeaders.AUTHORIZATION,
+                                "Bearer " + tamperedToken))
                 .andExpect(status().isUnauthorized());
     }
 

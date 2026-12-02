@@ -489,3 +489,173 @@
     width: 100%;
   }
 }
+
+
+/* Tela de relatórios */
+.report-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.report-filter-card,
+.report-summary-card,
+.report-list-card {
+  border: 1px solid #e9edf4;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 14px rgba(16, 24, 40, 0.035) !important;
+}
+
+.report-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(150px, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+}
+
+.report-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #667085;
+  font-size: 13px;
+}
+
+.report-date-field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #344054;
+  font: inherit;
+}
+
+.report-filters .MuiButton-root {
+  min-height: 40px;
+  border-radius: 8px;
+  text-transform: none;
+}
+
+.report-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.report-summary-card .MuiCardContent-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.report-list-card .MuiCardContent-root {
+  padding: 24px;
+}
+
+.report-transaction-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid #f0f2f6;
+}
+
+.report-transaction-info,
+.report-transaction-value {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.report-transaction-info strong {
+  overflow-wrap: anywhere;
+  color: #344054;
+  font-size: 14px;
+}
+
+.report-transaction-info span,
+.report-transaction-value span {
+  color: #98a2b3;
+  font-size: 12px;
+}
+
+.report-transaction-value {
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.report-neutral-value {
+  color: #98a2b3;
+  font-size: 12px;
+}
+
+.report-rejection {
+  color: #dc5757 !important;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .report-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .report-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .report-filters,
+  .report-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-filters .MuiButton-root {
+    width: 100%;
+  }
+
+  .report-list-card .MuiCardContent-root {
+    padding: 16px;
+  }
+
+  .report-transaction-item {
+    align-items: flex-start;
+  }
+}
+
+
+/* Avatar interativo da barra superior */
+.topbar-avatar {
+  width: 38px !important;
+  height: 38px !important;
+  background: #e8efff !important;
+  color: #2563eb !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+/* Configurações da conta */
+.settings-page {
+  width: 100%;
+  max-width: 760px;
+}
+
+.settings-card {
+  border: 1px solid #e9edf4;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 14px rgba(16, 24, 40, 0.035) !important;
+}
+
+.settings-card .MuiCardContent-root {
+  padding: 28px;
+}
+
+@media (max-width: 760px) {
+  .settings-card .MuiCardContent-root {
+    padding: 18px;
+  }
+}

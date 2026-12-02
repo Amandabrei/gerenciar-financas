@@ -9,3 +9,10 @@ spring:
     hibernate:
       ddl-auto: create-drop
     show-sql: false
+
+security:
+  jwt:
+    private-key-path: classpath:keys/test-private.pem
+    public-key-path: classpath:keys/test-public.pem
+    issuer: gerenciar-financas-users
+    expiration: 900

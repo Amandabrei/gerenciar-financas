@@ -12,7 +12,7 @@ function WelcomeSection({ userName }: WelcomeSectionProps) {
     <section className="welcome-section">
       <div>
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
-          Olá, {userName}! 👋
+          Olá, {userName}!
         </Typography>
         <Typography color="text.secondary">
           Veja como estão suas finanças hoje.

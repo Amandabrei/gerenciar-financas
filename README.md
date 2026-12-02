@@ -21,6 +21,8 @@ Os serviços são executados em conjunto por meio de um único `docker-compose.y
 - Spring Boot
 - Spring Data JPA
 - Spring Validation
+- Spring Security OAuth2 Resource Server
+- JWT
 - PostgreSQL
 - Maven
 - Docker e Docker Compose
@@ -297,6 +299,10 @@ mvnw.cmd test
 
 Os testes verificam regras de negócio, serviços, persistência, validações e tratamento de exceções.
 
+**Resultados da última execução:**
+- MS1 (Users): 54 testes aprovados.
+- MS2 (Transactions): 104 testes aprovados.
+
 ## 11. Integrações externas
 
 ### MockAPI
@@ -358,49 +364,67 @@ A indisponibilidade da API externa não deve impedir a consulta de transações 
 
 ## 12. Segurança
 
-O projeto considera os seguintes cuidados:
+A autenticação e autorização da aplicação utilizam **JWT (JSON Web Token)** com algoritmo de assinatura **RS256**, por meio do Spring Security OAuth2 Resource Server.
 
-- Autenticação Basic Auth nas rotas protegidas do MS2.
+A arquitetura separa a autenticação dos usuários da autenticação técnica entre microsserviços.
+
+### 12.1. Autenticação dos usuários com JWT
+
+O MS1 (User Service) é responsável pela autenticação dos usuários e pela emissão dos tokens JWT.
+
+O fluxo de autenticação funciona da seguinte forma:
+
+1. O frontend envia e-mail e senha para o endpoint `POST /users/authenticate` do MS1.
+2. O MS1 valida as credenciais do usuário.
+3. Após a autenticação bem-sucedida, o MS1 emite um token JWT assinado com chave privada RSA.
+4. O frontend recebe o token e o utiliza nas requisições protegidas ao MS2.
+5. O MS2 valida a assinatura e as informações do token utilizando a chave pública RSA.
+
+As requisições autenticadas devem enviar o token no cabeçalho HTTP:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+O token possui validade de 900 segundos (15 minutos).
+
+### 12.2. Comunicação técnica entre os microsserviços
+
+A comunicação entre o MS2 (Transaction API) e o MS1 (User Service) mantém **HTTP Basic Authentication**, exclusivamente para autenticação da conta técnica utilizada pelo MS2.
+
+Essa autenticação é utilizada nas chamadas internas do MS2 ao MS1 para validação e consulta de informações dos usuários.
+
+Portanto:
+
+- **Frontend → MS1:** autenticação por e-mail e senha, com emissão de JWT.
+- **Frontend → MS2:** autenticação por JWT Bearer.
+- **MS2 → MS1:** Basic Auth com credenciais técnicas.
+
+O Basic Auth não é utilizado pelo frontend para autenticar usuários nas operações financeiras.
+
+### 12.3. Gerenciamento das chaves JWT
+
+A assinatura dos tokens utiliza criptografia assimétrica RSA:
+
+- **Chave privada:** utilizada exclusivamente pelo MS1 para assinar os tokens.
+- **Chave pública:** utilizada pelos serviços validadores para verificar a assinatura dos tokens.
+
+Os arquivos de chaves são disponibilizados às aplicações por meio da configuração do ambiente. No Docker Compose, são montados como volume somente leitura.
+
+A chave privada não deve ser compartilhada com o MS2 nem versionada no repositório.
+
+### 12.4. Outros cuidados de segurança
+
+O projeto também considera os seguintes cuidados:
+
+- Senhas dos usuários armazenadas com codificação segura utilizando BCrypt.
 - Validação dos dados recebidos pelas APIs.
-- Senhas de usuários armazenadas com codificação segura.
 - Não exposição de senhas em respostas ou logs.
 - Separação das configurações sensíveis em variáveis de ambiente.
 - Não versionamento de arquivos `.env` com credenciais reais.
-
-### 12.1. Regras de negócio e decisões técnicas
-
-#### Controle do limite diário
-
-O MS2 utiliza as transações aprovadas e registradas no próprio serviço como fonte de referência para calcular os gastos diários do usuário.
-
-A MockAPI fornece o saldo disponível, o limite diário e o limite por transação. Entretanto, o campo `dailySpent` retornado pela integração não é utilizado no cálculo, evitando a duplicidade de valores entre fontes diferentes.
-
-Para verificar o limite diário, o MS2 considera as transações aprovadas do dia atual dos seguintes tipos:
-
-- Saques (`WITHDRAWAL`);
-- Transferências (`TRANSFER`);
-- Compras (`PURCHASE`).
-
-Depósitos e transações rejeitadas não são contabilizados como gastos.
-
-#### Diferença entre saldo e limite diário
-
-Embora ambos sejam utilizados nas validações financeiras, possuem fontes de referência distintas:
-
-- **Saldo disponível:** obtido diretamente da MockAPI, sem recálculo automático pelas transações do MS2.
-- **Gastos do limite diário:** calculados pelo MS2 a partir das transações aprovadas e persistidas em seu próprio banco de dados.
-
-Dessa forma, o cálculo do limite diário considera as movimentações registradas no MS2, enquanto a consulta de saldo reflete o valor informado pela MockAPI.
-
-#### Consulta de cotações
-
-A integração com a BrasilAPI consulta a cotação da moeda solicitada para a data atual.
-
-Quando não existe cotação disponível para a data consultada, como pode ocorrer em finais de semana e feriados, o MS2 realiza novas consultas retrocedendo um dia por tentativa, até encontrar uma cotação válida ou atingir o limite de dez dias de busca.
-
-A resposta informa a taxa encontrada e a respectiva data de referência (`quoteDate`).
-
-Falhas de comunicação ou indisponibilidade da API externa não devem impedir a consulta de transações já registradas.
+- Proteção dos endpoints por autenticação e autorização.
+- Utilização de roles e identificação do usuário autenticado nas requisições protegidas.
+- Utilização de chaves RSA para assinatura e validação dos tokens JWT.
 
 ## 13. Considerações finais
 

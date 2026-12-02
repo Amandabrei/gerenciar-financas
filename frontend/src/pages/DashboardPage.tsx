@@ -31,7 +31,7 @@ function getLocalDateString(date: Date): string {
 }
 
 function DashboardPage() {
-  const { user, credentials } = useAuth()
+  const { user, accessToken } = useAuth()
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -40,7 +40,7 @@ function DashboardPage() {
     let active = true
 
     async function loadDashboard() {
-      if (!user || !credentials) {
+      if (!user || !accessToken) {
         setError('Não foi possível identificar a sessão. Entre novamente.')
         setLoading(false)
         return
@@ -57,9 +57,9 @@ function DashboardPage() {
         const startDate = getLocalDateString(firstDay)
 
         const [balanceResponse, transactions, dailyExpenses] = await Promise.all([
-          getAccountBalance(user.id, credentials),
-          getTransactions(credentials),
-          getDailyExpenses(credentials, startDate, endDate),
+          getAccountBalance(user.id, accessToken),
+          getTransactions(accessToken),
+          getDailyExpenses(accessToken, startDate, endDate),
         ])
 
         if (!active) return
@@ -130,7 +130,7 @@ function DashboardPage() {
     return () => {
       active = false
     }
-  }, [user, credentials])
+  }, [user, accessToken])
 
   return (
     <Box className="app-container">

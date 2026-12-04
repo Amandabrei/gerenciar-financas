@@ -1,193 +1,226 @@
 # API de Gestão Financeira
 
-Projeto desenvolvido para a BECA Bradesco Java Beginner, com mentoria NTT DATA, com o objetivo de disponibilizar uma API de gestão financeira organizada em dois microsserviços independentes, utilizando Java, Spring Boot, arquitetura hexagonal e Docker Compose.
+Projeto desenvolvido como parte do programa **BECA Bradesco – Java Beginner**, com mentoria da **NTT DATA**, com o objetivo de construir uma aplicação de gestão financeira utilizando arquitetura de microsserviços e tecnologias modernas.
+
+A aplicação permite o gerenciamento de usuários e operações financeiras, incluindo depósitos, saques, transferências, compras, consulta de saldo, conversão de moedas, análises e relatórios. Possui também uma interface web para interação com as funcionalidades do sistema.
 
 ## 1. Visão geral
 
-A solução é composta por dois microsserviços:
+O projeto é organizado em três componentes principais:
 
-| Microsserviço | Responsabilidade |
-|---|---|
-| **MS1 — User Service** | Cadastro, consulta, atualização, exclusão e importação de usuários por arquivo CSV. |
-| **MS2 — Transaction API** | Registro e consulta de transações financeiras, validações de saldo e limites, câmbio, análise de despesas e relatórios. |
+### Frontend – Gerenciar Finanças
+Aplicação web desenvolvida com React e TypeScript, responsável pela interface do usuário e pela comunicação com os microsserviços.
 
-Cada microsserviço possui sua própria aplicação Spring Boot e seu próprio banco de dados PostgreSQL.
+Principais funcionalidades:
+- Cadastro e autenticação de usuários.
+- Visualização do dashboard financeiro.
+- Consulta de saldo e movimentações.
+- Realização de operações financeiras.
+- Visualização de gráficos e análises.
+- Consulta e acompanhamento de transações.
 
-Os serviços são executados em conjunto por meio de um único `docker-compose.yml`, localizado na raiz do repositório.
+### MS1 – User Service
+Microsserviço responsável pelo gerenciamento de usuários.
+
+Principais funcionalidades:
+- Cadastro de usuários.
+- Consulta, atualização e exclusão de usuários.
+- Autenticação de usuários.
+- Emissão de tokens JWT para autenticação na aplicação.
+- Persistência dos dados em banco PostgreSQL.
+
+### MS2 – Transactions
+Microsserviço responsável pelas operações financeiras.
+
+Principais funcionalidades:
+- Depósitos.
+- Saques.
+- Transferências entre usuários.
+- Compras.
+- Consulta de saldo.
+- Histórico de transações.
+- Conversão de moedas.
+- Análises financeiras.
+- Exportação de relatórios em CSV.
+
+O MS2 utiliza integrações externas para consulta e atualização de informações financeiras.
 
 ## 2. Tecnologias utilizadas
 
+### Backend
 - Java 25
-- Spring Boot
+- Spring Boot 4
 - Spring Data JPA
-- Spring Validation
+- Spring Security
 - Spring Security OAuth2 Resource Server
-- JWT
-- PostgreSQL
+- JWT (JSON Web Token)
+- RSA (chaves pública e privada)
+- PostgreSQL 16
 - Maven
-- Docker e Docker Compose
-- JUnit e Mockito
+- Flyway
+- JUnit 5
+- Mockito
 - Swagger / OpenAPI
-- MockAPI — integração para consulta de informações financeiras e limites.
-- BrasilAPI — integração para consulta de taxas de câmbio.
+
+### Frontend
+- React 19
+- TypeScript
+- Vite 8
+- Material UI (MUI)
+- Axios
+- React Router
+- Recharts
+- ESLint
+
+### Infraestrutura
+- Docker
+- Docker Compose
+- PostgreSQL
+- Rancher Desktop (ambiente local utilizado no desenvolvimento)
+
+### APIs externas
+- MockAPI – consulta e atualização de informações de saldo.
+- BrasilAPI – consulta de cotações de moedas.
 
 ## 3. Arquitetura
 
-Os microsserviços seguem os princípios da **Arquitetura Hexagonal (Ports and Adapters)**, separando as regras de negócio dos detalhes de infraestrutura.
+O projeto utiliza arquitetura de microsserviços com separação de responsabilidades e arquitetura hexagonal no backend.
 
-A organização permite manter o domínio independente de tecnologias externas, facilitando testes, manutenção e evolução.
+Cada microsserviço possui seu próprio banco de dados PostgreSQL, mantendo o isolamento e a responsabilidade sobre seus respectivos dados.
 
-### MS1 — User Service
+**Fluxo geral da aplicação:**
 
-Responsável pelo gerenciamento dos usuários.
+1. O usuário acessa o frontend.
+2. O frontend realiza a autenticação no MS1.
+3. O MS1 valida as credenciais e emite um JWT assinado com RSA.
+4. O frontend utiliza o token para acessar os endpoints protegidos do MS2.
+5. O MS2 valida o JWT utilizando a chave pública.
+6. Quando necessário, o MS2 consulta o MS1 utilizando autenticação técnica Basic Auth.
+7. O MS2 acessa as integrações externas para operações de saldo e cotação.
 
-Principais funcionalidades:
+A comunicação entre os componentes é realizada por chamadas HTTP síncronas.
 
-- Cadastro de usuários.
-- Consulta de usuários por ID.
-- Listagem de usuários.
-- Atualização de usuários.
-- Exclusão de usuários.
-- Importação de usuários por CSV.
-- Validação e normalização de e-mail.
-- Tratamento de erros e duplicidade de e-mail.
-
-### MS2 — Transaction API
-
-Responsável pelas operações financeiras.
-
-Funcionalidades previstas no escopo:
-
-- Registro de depósitos.
-- Registro de saques.
-- Registro de transferências.
-- Registro de compras.
-- Consulta de transações.
-- Consulta de saldo e limites por integração com MockAPI.
-- Consulta de taxas de câmbio pela BrasilAPI.
-- Análise de despesas.
-- Geração de relatório financeiro em CSV.
-- Registro de transações aprovadas e rejeitadas, com justificativa para rejeições.
-
-As transações são processadas de forma síncrona, sem utilização de filas ou mensageria no escopo obrigatório.
-
-## 4. Estrutura do repositório
+## 4. Estrutura do projeto
 
 ```text
 gerenciar-financas/
 │
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── vite.config.ts
+│   └── ...
+│
 ├── users/
 │   ├── src/
-│   ├── pom.xml
+│   ├── keys/
 │   ├── Dockerfile
-│   └── README.md
+│   ├── pom.xml
+│   └── mvnw
 │
 ├── transactions/
 │   ├── src/
+│   ├── certs/
+│   ├── Dockerfile
 │   ├── pom.xml
-│   └── Dockerfile
+│   └── mvnw
+│
+├── examples/
 │
 ├── docker-compose.yml
 ├── .env.example
-├── .dockerignore
-└── .gitignore
+├── .gitignore
+└── README.md
 ```
-
-Cada microsserviço possui seu próprio `pom.xml`, código-fonte, testes e Dockerfile.
-
-O arquivo `docker-compose.yml` centraliza a inicialização das aplicações e dos bancos de dados.
 
 ## 5. Pré-requisitos
 
 Para executar o projeto, é necessário ter:
 
-- Git.
-- Docker Desktop ou Rancher Desktop.
-- Docker Compose.
-- Java 25, caso deseje executar os testes ou as aplicações fora dos containers.
-
-O Docker deve estar iniciado antes da execução dos comandos.
+- Git
+- Java 25
+- Maven (ou utilizar o Maven Wrapper disponibilizado nos microsserviços)
+- Node.js e npm
+- Docker
+- Docker Compose
 
 ## 6. Configuração do ambiente
 
-### 6.1. Clonar o repositório
-
-```bash
-git clone https://github.com/Amandabrei/gerenciar-financas.git
-```
-
-Acessar a pasta do projeto:
-
-```bash
-cd gerenciar-financas
-```
-
-### 6.2. Configurar as variáveis de ambiente
-
-Na raiz do projeto, existe o arquivo `.env.example`, contendo as variáveis necessárias para configuração dos bancos de dados e das integrações externas.
-
-Crie uma cópia com o nome `.env`:
-
-**Git Bash / Linux / macOS:**
+Na raiz do projeto, crie o arquivo `.env` a partir do arquivo de exemplo:
 
 ```bash
 cp .env.example .env
 ```
 
-**Windows PowerShell:**
+No Windows, também é possível copiar o arquivo manualmente.
 
-```powershell
-Copy-Item .env.example .env
-```
-
-Edite o arquivo `.env` e substitua os valores de exemplo por senhas próprias e seguras.
-
-As variáveis utilizadas são:
+Configure as variáveis de ambiente no arquivo `.env`:
 
 | Variável | Descrição |
 |---|---|
-| `USERS_POSTGRES_DB` | Nome do banco de dados do MS1 (`finances_users`). |
-| `USERS_POSTGRES_USER` | Usuário do banco de dados do MS1. |
-| `USERS_POSTGRES_PASSWORD` | Senha do banco de dados do MS1. |
-| `TRANSACTIONS_POSTGRES_DB` | Nome do banco de dados do MS2 (`finances_transactions`). |
-| `TRANSACTIONS_POSTGRES_USER` | Usuário do banco de dados do MS2. |
-| `TRANSACTIONS_POSTGRES_PASSWORD` | Senha do banco de dados do MS2. |
-| `USER_SERVICE_URL` | Endereço do MS1 utilizado pelo MS2. |
-| `ACCOUNT_API_URL` | URL da API MockAPI utilizada para consulta de informações financeiras. |
-| `EXCHANGE_API_URL` | URL da BrasilAPI utilizada para consulta de cotações. |
+| USERS_POSTGRES_DB | Banco de dados do MS1 |
+| USERS_POSTGRES_USER | Usuário do PostgreSQL do MS1 |
+| USERS_POSTGRES_PASSWORD | Senha do PostgreSQL do MS1 |
+| TRANSACTIONS_POSTGRES_DB | Banco de dados do MS2 |
+| TRANSACTIONS_POSTGRES_USER | Usuário do PostgreSQL do MS2 |
+| TRANSACTIONS_POSTGRES_PASSWORD | Senha do PostgreSQL do MS2 |
+| USER_SERVICE_CLIENT_USERNAME | Usuário técnico de comunicação entre MS1 e MS2 |
+| USER_SERVICE_CLIENT_PASSWORD | Senha técnica de comunicação entre MS1 e MS2 |
+| ACCOUNT_API_URL | URL da API externa de saldo |
+| EXCHANGE_API_URL | URL da BrasilAPI para consulta de cotações |
 
-As URLs das integrações externas possuem valores padrão definidos na configuração da aplicação. No ambiente Docker Compose, são disponibilizadas por meio das variáveis de ambiente.
+Utilize senhas próprias para o ambiente local e não compartilhe credenciais reais.
 
-**Importante:** o arquivo `.env` contém informações locais e não deve ser enviado ao Git. O `.env.example` deve ser mantido no repositório para orientar a configuração de novos ambientes. Não armazene senhas ou credenciais reais no arquivo de exemplo.
+### Chaves RSA
 
-## 7. Executando o projeto com Docker Compose
+O MS1 utiliza um par de chaves RSA para assinar os tokens JWT.
 
-Com o Docker iniciado e o arquivo `.env` configurado, execute na raiz do repositório:
+Os arquivos são disponibilizados no diretório:
 
-```bash
-docker compose up --build -d
+```text
+users/keys/
+├── private.pem
+└── public.pem
 ```
 
-Esse comando realiza a construção das imagens e inicia os quatro containers:
+O MS1 utiliza a chave privada para assinar os tokens, enquanto o MS2 utiliza a chave pública para validá-los.
 
-| Container / Serviço | Responsabilidade | Porta local |
-|---|---|---:|
-| `postgres-users` | Banco de dados do MS1 | 5434 |
-| `postgres-transactions` | Banco de dados do MS2 | 5435 |
-| `user` | API de usuários | 8082 |
-| `transactions` | API de transações | 8083 |
+As chaves são montadas nos containers como volume somente leitura.
 
-Cada microsserviço utiliza seu próprio banco PostgreSQL, mantendo a separação dos dados.
+**Importante:** não compartilhe nem versione chaves privadas ou credenciais reais.
 
-### 7.1. Verificar os containers
+## 7. Executando com Docker Compose
+
+Na raiz do projeto, execute:
+
+```bash
+docker compose up -d --build
+```
+
+O Docker Compose inicia:
+
+- PostgreSQL do MS1.
+- PostgreSQL do MS2.
+- Microsserviço Users.
+- Microsserviço Transactions.
+
+Para verificar os containers:
 
 ```bash
 docker compose ps
 ```
 
-Os bancos de dados devem apresentar o estado `healthy`, e as aplicações devem permanecer em execução.
+Para acompanhar os logs:
 
-### 7.2. Consultar os logs
+```bash
+docker compose logs -f user
+```
+
+```bash
+docker compose logs -f transactions
+```
 
 Para acompanhar todos os serviços:
 
@@ -195,93 +228,156 @@ Para acompanhar todos os serviços:
 docker compose logs -f
 ```
 
-Para acompanhar somente as aplicações:
-
-```bash
-docker compose logs -f user transactions
-```
-
-### 7.3. Encerrar a execução
+Para parar os containers:
 
 ```bash
 docker compose down
 ```
 
-Esse comando encerra e remove os containers, mas preserva os volumes dos bancos de dados.
-
-Para remover também os volumes e os dados persistidos, utilize:
+Atenção: o comando abaixo também remove os volumes dos bancos de dados e, consequentemente, os dados persistidos:
 
 ```bash
 docker compose down -v
 ```
 
-**Atenção:** o último comando apaga os dados armazenados nos volumes dos bancos.
+Utilize-o somente quando realmente desejar apagar os dados locais.
 
-## 8. Endereços das aplicações
+## 8. Portas e URLs
 
-Com os containers em execução:
+| Serviço | Porta local |
+|---|---:|
+| PostgreSQL Users | 5434 |
+| PostgreSQL Transactions | 5435 |
+| MS1 – Users | 8082 |
+| MS2 – Transactions | 8083 |
 
-| Serviço | Endereço |
+### Swagger
+
+- Users: http://localhost:8082/swagger-ui/index.html
+- Transactions: http://localhost:8083/swagger-ui/index.html
+
+### Documentação OpenAPI
+
+- Users: http://localhost:8082/v3/api-docs
+- Transactions: http://localhost:8083/v3/api-docs
+
+### Health Check
+
+- Transactions: http://localhost:8083/actuator/health
+
+## 9. Executando o frontend localmente
+
+O frontend é executado separadamente dos containers do backend.
+
+Acesse o diretório:
+
+```bash
+cd frontend
+```
+
+Instale as dependências:
+
+```bash
+npm install
+```
+
+Inicie o servidor de desenvolvimento:
+
+```bash
+npm run dev
+```
+
+O Vite disponibiliza o endereço local no terminal. Por padrão, a aplicação pode ser acessada em:
+
+http://localhost:5173
+
+### Proxy de comunicação
+
+Durante o desenvolvimento, o Vite encaminha as requisições do frontend para os microsserviços:
+
+| Caminho no frontend | Destino |
 |---|---|
-| MS1 — User Service | http://localhost:8082 |
-| MS2 — Transaction API | http://localhost:8083 |
+| `/api/users` | `http://localhost:8082/users` |
+| `/api` | `http://localhost:8083` |
 
-### Documentação Swagger / OpenAPI
+Essa configuração permite que o frontend utilize caminhos relativos para acessar as APIs durante o desenvolvimento.
 
-A documentação interativa das APIs pode ser acessada pelos endereços:
+### Outros comandos do frontend
 
-- MS1: http://localhost:8082/swagger-ui.html
-- MS2: http://localhost:8083/swagger-ui.html
+Verificar o código com ESLint:
 
-Os documentos OpenAPI podem ser consultados em:
-
-- MS1: http://localhost:8082/v3/api-docs
-- MS2: http://localhost:8083/v3/api-docs
-
-### Verificação de saúde
-
-O MS2 disponibiliza o endpoint:
-
-```http
-GET http://localhost:8083/actuator/health
+```bash
+npm run lint
 ```
 
-Uma resposta com status `UP` indica que a aplicação está em execução.
+Gerar a versão de produção:
 
-## 9. Comunicação entre os microsserviços
-
-O MS2 utiliza o MS1 para validar informações de usuários.
-
-Quando executados pelo Docker Compose, os serviços se comunicam pela rede interna do Docker, utilizando o nome do serviço como endereço.
-
-A configuração utilizada é:
-
-```text
-USER_SERVICE_URL=http://user:8080
+```bash
+npm run build
 ```
 
-O endereço interno é diferente do endereço utilizado pelo computador local.
+Visualizar a versão de produção localmente:
 
-- Acesso externo ao MS1: `http://localhost:8082`
-- Comunicação interna entre containers: `http://user:8080`
+```bash
+npm run preview
+```
 
-Essa configuração permite que o MS2 acesse o MS1 sem depender de `localhost` dentro do container.
+## 10. Segurança e autenticação
 
-## 10. Testes
+A aplicação utiliza Spring Security e JWT para autenticação e autorização.
 
-Os testes automatizados são implementados com JUnit e Mockito.
+### Autenticação de usuários
+
+O processo funciona da seguinte forma:
+
+1. O usuário informa e-mail e senha no frontend.
+2. O frontend envia as credenciais para o endpoint de autenticação do MS1.
+3. O MS1 valida as credenciais utilizando BCrypt.
+4. Após a autenticação, o MS1 emite um JWT assinado com RSA.
+5. O frontend utiliza o token no cabeçalho `Authorization`, no formato Bearer.
+6. O MS2 valida a assinatura, o emissor e a validade do token antes de permitir o acesso aos endpoints protegidos.
+
+### Comunicação técnica entre microsserviços
+
+A comunicação interna entre MS2 e MS1 utiliza Basic Auth, exclusivamente para a conta técnica configurada no ambiente.
+
+A arquitetura separa as responsabilidades:
+
+- JWT Bearer: autenticação dos usuários da aplicação.
+- Basic Auth: autenticação técnica na comunicação MS2 → MS1.
+
+O token JWT possui tempo de expiração configurado em 900 segundos (15 minutos).
+
+As credenciais e chaves devem ser mantidas fora do controle de versão.
+
+## 11. Logging e observabilidade
+
+O backend utiliza SLF4J integrado ao sistema de logging do Spring Boot.
+
+Os logs foram organizados por níveis para facilitar o acompanhamento da execução e a identificação de problemas.
+
+| Nível | Utilização |
+|---|---|
+| INFO | Início e conclusão de operações importantes, autenticações e persistências |
+| DEBUG | Detalhes de execução e diagnóstico |
+| WARN | Situações esperadas, validações recusadas e condições recuperáveis |
+| ERROR | Falhas inesperadas e exceções |
+
+Os logs contemplam eventos relevantes dos fluxos de usuários e transações, incluindo persistência, validações, consultas e integrações externas.
+
+Também foram adotados cuidados para evitar a exposição de informações sensíveis, como senhas, tokens JWT, credenciais técnicas e dados financeiros.
+
+A configuração evita a impressão desnecessária de comandos SQL e parâmetros de consultas no console.
+
+## 12. Testes automatizados
+
+Os microsserviços possuem testes automatizados utilizando JUnit e Mockito, incluindo testes de segurança e validação dos principais comportamentos da aplicação.
 
 Para executar os testes do MS1:
 
 ```bash
 cd users
 ./mvnw test
-```
-
-No Windows, também é possível utilizar:
-
-```cmd
-mvnw.cmd test
 ```
 
 Para executar os testes do MS2:
@@ -291,145 +387,52 @@ cd transactions
 ./mvnw test
 ```
 
-No Windows:
+### Resultado dos testes
 
-```cmd
-mvnw.cmd test
-```
+Última execução validada:
 
-Os testes verificam regras de negócio, serviços, persistência, validações e tratamento de exceções.
+| Microsserviço | Testes aprovados |
+|---|---:|
+| Users | 54 |
+| Transactions | 104 |
+| **Total** | **158** |
 
-**Resultados da última execução:**
-- MS1 (Users): 54 testes aprovados.
-- MS2 (Transactions): 104 testes aprovados.
+Todos os 158 testes foram executados com sucesso, sem falhas ou erros.
 
-## 11. Integrações externas
+## 13. Integrações externas
 
 ### MockAPI
 
-Utilizada pelo MS2 para consultar informações financeiras associadas aos usuários, incluindo saldo disponível e limites de movimentação.
+Utilizada para consulta e atualização de informações de saldo das contas.
 
-A indisponibilidade dessa integração não deve resultar em aprovação indevida de uma transação.
+A URL é configurada pela variável:
 
-#### Consulta de saldo
-
-O MS2 disponibiliza um endpoint para consultar o saldo atual de um usuário por meio da integração com a MockAPI.
-
-**Endpoint:**
-
-```http
-GET /accounts/{userId}/balance
+```text
+ACCOUNT_API_URL
 ```
-
-**Exemplo de acesso local:**
-
-```http
-GET http://localhost:8083/accounts/550e8400-e29b-41d4-a716-446655440000/balance
-```
-
-O identificador utilizado na requisição deve corresponder ao ID de um usuário existente no MS1 e com conta cadastrada na MockAPI.
-
-**Exemplo de resposta — 200 OK:**
-
-```json
-{
-  "userId": "550e8400-e29b-41d4-a716-446655440000",
-  "balance": 1500.00
-}
-```
-
-**Possíveis respostas:**
-
-| Status HTTP | Descrição |
-|---|---|
-| 200 OK | Saldo consultado com sucesso. |
-| 404 Not Found | Usuário ou conta financeira não encontrada, ou saldo não disponível para o usuário informado. |
-| 503 Service Unavailable | API Mock indisponível no momento. |
-
-A consulta utiliza o identificador do usuário para localizar sua conta na MockAPI. O saldo retornado representa exclusivamente o valor disponibilizado pela integração externa.
-
-**Importante — origem e atualização do saldo:**
-
-O MS2 não recalcula nem atualiza automaticamente o saldo da MockAPI com base nas transações registradas em seu próprio banco de dados.
-
-Portanto, o valor retornado representa o saldo informado pela fonte externa, e não necessariamente o saldo resultante de todas as movimentações aprovadas no MS2.
-
-Essa separação é uma característica da implementação atual. A integração de saldo não realiza conciliação automática entre o saldo da MockAPI e as transações persistidas no MS2.
 
 ### BrasilAPI
 
-Utilizada para consultar taxas de câmbio, permitindo apresentar valores convertidos em moedas como USD e EUR, com suas respectivas taxas e datas de referência.
+Utilizada para consulta de cotações de moedas e conversão de valores.
 
-A indisponibilidade da API externa não deve impedir a consulta de transações já registradas.
+A URL é configurada pela variável:
 
-## 12. Segurança
-
-A autenticação e autorização da aplicação utilizam **JWT (JSON Web Token)** com algoritmo de assinatura **RS256**, por meio do Spring Security OAuth2 Resource Server.
-
-A arquitetura separa a autenticação dos usuários da autenticação técnica entre microsserviços.
-
-### 12.1. Autenticação dos usuários com JWT
-
-O MS1 (User Service) é responsável pela autenticação dos usuários e pela emissão dos tokens JWT.
-
-O fluxo de autenticação funciona da seguinte forma:
-
-1. O frontend envia e-mail e senha para o endpoint `POST /users/authenticate` do MS1.
-2. O MS1 valida as credenciais do usuário.
-3. Após a autenticação bem-sucedida, o MS1 emite um token JWT assinado com chave privada RSA.
-4. O frontend recebe o token e o utiliza nas requisições protegidas ao MS2.
-5. O MS2 valida a assinatura e as informações do token utilizando a chave pública RSA.
-
-As requisições autenticadas devem enviar o token no cabeçalho HTTP:
-
-```http
-Authorization: Bearer <access_token>
+```text
+EXCHANGE_API_URL
 ```
 
-O token possui validade de 900 segundos (15 minutos).
+Quando a cotação externa não está disponível, o sistema trata a indisponibilidade conforme as regras implementadas no MS2.
 
-### 12.2. Comunicação técnica entre os microsserviços
+**Observação:** as informações de saldo mantidas pela API externa MockAPI e o histórico de transações persistido no banco do MS2 possuem responsabilidades distintas. Não existe reconciliação automática entre essas fontes externas e internas.
 
-A comunicação entre o MS2 (Transaction API) e o MS1 (User Service) mantém **HTTP Basic Authentication**, exclusivamente para autenticação da conta técnica utilizada pelo MS2.
+## 14. Considerações finais
 
-Essa autenticação é utilizada nas chamadas internas do MS2 ao MS1 para validação e consulta de informações dos usuários.
+O projeto reúne conceitos e práticas de desenvolvimento backend e frontend, arquitetura de microsserviços, arquitetura hexagonal, segurança com JWT, persistência de dados, integração entre APIs, testes automatizados, logging e containerização.
 
-Portanto:
+A solução foi desenvolvida com foco em organização, separação de responsabilidades, segurança e facilidade de manutenção.
 
-- **Frontend → MS1:** autenticação por e-mail e senha, com emissão de JWT.
-- **Frontend → MS2:** autenticação por JWT Bearer.
-- **MS2 → MS1:** Basic Auth com credenciais técnicas.
+## 15. Repositório
 
-O Basic Auth não é utilizado pelo frontend para autenticar usuários nas operações financeiras.
+GitHub:
 
-### 12.3. Gerenciamento das chaves JWT
-
-A assinatura dos tokens utiliza criptografia assimétrica RSA:
-
-- **Chave privada:** utilizada exclusivamente pelo MS1 para assinar os tokens.
-- **Chave pública:** utilizada pelos serviços validadores para verificar a assinatura dos tokens.
-
-Os arquivos de chaves são disponibilizados às aplicações por meio da configuração do ambiente. No Docker Compose, são montados como volume somente leitura.
-
-A chave privada não deve ser compartilhada com o MS2 nem versionada no repositório.
-
-### 12.4. Outros cuidados de segurança
-
-O projeto também considera os seguintes cuidados:
-
-- Senhas dos usuários armazenadas com codificação segura utilizando BCrypt.
-- Validação dos dados recebidos pelas APIs.
-- Não exposição de senhas em respostas ou logs.
-- Separação das configurações sensíveis em variáveis de ambiente.
-- Não versionamento de arquivos `.env` com credenciais reais.
-- Proteção dos endpoints por autenticação e autorização.
-- Utilização de roles e identificação do usuário autenticado nas requisições protegidas.
-- Utilização de chaves RSA para assinatura e validação dos tokens JWT.
-
-## 13. Considerações finais
-
-O projeto foi organizado em um único repositório Git, mantendo os dois microsserviços independentes e com responsabilidades separadas.
-
-A execução centralizada pelo Docker Compose facilita a configuração do ambiente, a comunicação entre as aplicações e a reprodução do ambiente de desenvolvimento.
-
-**Repositório:** [Amandabrei/gerenciar-financas](https://github.com/Amandabrei/gerenciar-financas)
+https://github.com/Amandabrei/gerenciar-financas

@@ -210,6 +210,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             String message,
             List<FieldError> fields) {
 
+        if (status.is4xxClientError()) {
+            log.warn(
+                    "Requisição rejeitada. Status HTTP: {} - {}",
+                    status.value(),
+                    status instanceof HttpStatus httpStatus
+                            ? httpStatus.getReasonPhrase()
+                            : "Erro do cliente"
+            );
+        }
+
         ApiError error = new ApiError(
                 LocalDateTime.now(clock),
                 status.value(),

@@ -7,6 +7,9 @@ import com.gerenciar.financas.transactions.core.enums.TransactionStatus;
 import com.gerenciar.financas.transactions.core.enums.TransactionType;
 import com.gerenciar.financas.transactions.core.model.Transaction;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -17,6 +20,9 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 public class ExpenseAnalyticsService implements ExpenseAnalyticsUseCase {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(ExpenseAnalyticsService.class);
 
     private static final String DEFAULT_CATEGORY = "SEM_CATEGORIA";
 
@@ -36,6 +42,8 @@ public class ExpenseAnalyticsService implements ExpenseAnalyticsUseCase {
             LocalDate startDate,
             LocalDate endDate) {
 
+        log.info("Iniciando análise de despesas.");
+
         LocalDate[] period = resolvePeriod(startDate, endDate);
 
         List<Transaction> expenses = findTransactionUseCase.findAllByOwnerId(
@@ -48,11 +56,18 @@ public class ExpenseAnalyticsService implements ExpenseAnalyticsUseCase {
                 .filter(this::isApprovedExpense)
                 .toList();
 
-        return new ExpenseAnalytics(
+        ExpenseAnalytics analytics = new ExpenseAnalytics(
                 summarizeByCategory(expenses),
                 summarizeByDay(expenses),
                 summarizeByMonth(expenses)
         );
+
+        log.info(
+                "Análise de despesas concluída. Registros considerados: {}",
+                expenses.size()
+        );
+
+        return analytics;
     }
 
     private LocalDate[] resolvePeriod(
@@ -69,12 +84,16 @@ public class ExpenseAnalyticsService implements ExpenseAnalyticsUseCase {
         }
 
         if (startDate == null || endDate == null) {
+            log.warn("Análise não realizada: período informado incompleto.");
+
             throw new IllegalArgumentException(
                     "Informe as duas datas: startDate e endDate."
             );
         }
 
         if (startDate.isAfter(endDate)) {
+            log.warn("Análise não realizada: período de datas inválido.");
+
             throw new IllegalArgumentException(
                     "A data inicial não pode ser posterior à data final."
             );

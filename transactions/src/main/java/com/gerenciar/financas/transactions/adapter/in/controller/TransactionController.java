@@ -16,6 +16,9 @@ import com.gerenciar.financas.transactions.infrastructure.security.Authenticated
 
 import io.swagger.v3.oas.annotations.Operation;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -35,6 +38,9 @@ import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/transactions")
 public class TransactionController {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(TransactionController.class);
 
     private final CreateTransactionUseCase createTransactionUseCase;
     private final FindTransactionUseCase findTransactionUseCase;
@@ -64,11 +70,24 @@ public class TransactionController {
             @PathVariable UUID id,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
 
+        log.debug(
+                "Recebida solicitação para consultar transação {} do usuário {}.",
+                id,
+                authenticatedUser.id()
+        );
+
         Transaction transaction = findTransactionUseCase.findById(id)
                 .filter(item -> item.getOwnerId().equals(authenticatedUser.id()))
                 .orElseThrow(() -> new TransactionNotFoundException(
                         "Transação não encontrada."
                 ));
+
+        log.info(
+                "Consulta da transação {} concluída para o usuário {}. Status: {}.",
+                transaction.getId(),
+                authenticatedUser.id(),
+                transaction.getStatus()
+        );
 
         return ResponseEntity.ok(toResponse(transaction));
     }
@@ -93,11 +112,30 @@ public class TransactionController {
             LocalDateTime endDate,
             @RequestParam(required = false) TransactionType type) {
 
-        return findTransactionUseCase.findAllByOwnerId(
-                        authenticatedUser.id(), startDate, endDate, type)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        log.debug(
+                "Recebida solicitação para listar transações do usuário {}. "
+                        + "Período: {} até {}. Tipo: {}.",
+                authenticatedUser.id(),
+                startDate,
+                endDate,
+                type
+        );
+
+        List<TransactionResponse> transactions =
+                findTransactionUseCase.findAllByOwnerId(
+                                authenticatedUser.id(), startDate, endDate, type)
+                        .stream()
+                        .map(this::toResponse)
+                        .toList();
+
+        log.info(
+                "Listagem de transações concluída para o usuário {}. "
+                        + "Quantidade encontrada: {}.",
+                authenticatedUser.id(),
+                transactions.size()
+        );
+
+        return transactions;
     }
 
     @GetMapping(value = "/report", produces = "text/csv")
@@ -118,6 +156,14 @@ public class TransactionController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate endDate) {
 
+        log.debug(
+                "Recebida solicitação de exportação CSV para o usuário {}. "
+                        + "Período: {} até {}.",
+                authenticatedUser.id(),
+                startDate,
+                endDate
+        );
+
         if (startDate.isAfter(endDate)) {
             throw new IllegalArgumentException(
                     "A data inicial não pode ser posterior à data final."
@@ -133,6 +179,13 @@ public class TransactionController {
                 );
 
         byte[] csv = TransactionCsvReportGenerator.generate(transactions);
+
+        log.info(
+                "Relatório CSV gerado para o usuário {}. "
+                        + "Quantidade de transações: {}.",
+                authenticatedUser.id(),
+                transactions.size()
+        );
 
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
@@ -156,10 +209,23 @@ public class TransactionController {
             @Valid @RequestBody CreateTransactionRequest request,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
 
+        log.info(
+                "Recebida solicitação HTTP para registrar depósito do usuário {}.",
+                authenticatedUser.id()
+        );
+
         Transaction transaction = createTransactionUseCase.createDeposit(
                 authenticatedUser.id(),
                 request.amount(),
                 request.description()
+        );
+
+        log.info(
+                "Solicitação HTTP de depósito concluída. Transação: {}. "
+                        + "Usuário: {}. Status: {}.",
+                transaction.getId(),
+                authenticatedUser.id(),
+                transaction.getStatus()
         );
 
         return createdResponse(transaction);
@@ -178,10 +244,23 @@ public class TransactionController {
             @Valid @RequestBody CreateTransactionRequest request,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
 
+        log.info(
+                "Recebida solicitação HTTP para registrar saque do usuário {}.",
+                authenticatedUser.id()
+        );
+
         Transaction transaction = createTransactionUseCase.createWithdrawal(
                 authenticatedUser.id(),
                 request.amount(),
                 request.description()
+        );
+
+        log.info(
+                "Solicitação HTTP de saque concluída. Transação: {}. "
+                        + "Usuário: {}. Status: {}.",
+                transaction.getId(),
+                authenticatedUser.id(),
+                transaction.getStatus()
         );
 
         return createdResponse(transaction);
@@ -200,11 +279,27 @@ public class TransactionController {
             @Valid @RequestBody CreateTransferRequest request,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
 
+        log.info(
+                "Recebida solicitação HTTP de transferência. "
+                        + "Usuário de origem: {}. Usuário de destino: {}.",
+                authenticatedUser.id(),
+                request.destinationUserId()
+        );
+
         Transaction transaction = createTransactionUseCase.createTransfer(
                 authenticatedUser.id(),
                 request.destinationUserId(),
                 request.amount(),
                 request.description()
+        );
+
+        log.info(
+                "Solicitação HTTP de transferência concluída. "
+                        + "Transação: {}. Origem: {}. Destino: {}. Status: {}.",
+                transaction.getId(),
+                authenticatedUser.id(),
+                request.destinationUserId(),
+                transaction.getStatus()
         );
 
         return createdResponse(transaction);
@@ -224,11 +319,24 @@ public class TransactionController {
             @Valid @RequestBody CreatePurchaseRequest request,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
 
+        log.info(
+                "Recebida solicitação HTTP para registrar compra do usuário {}.",
+                authenticatedUser.id()
+        );
+
         Transaction transaction = createTransactionUseCase.createPurchase(
                 authenticatedUser.id(),
                 request.amount(),
                 request.description(),
                 request.category()
+        );
+
+        log.info(
+                "Solicitação HTTP de compra concluída. Transação: {}. "
+                        + "Usuário: {}. Status: {}.",
+                transaction.getId(),
+                authenticatedUser.id(),
+                transaction.getStatus()
         );
 
         return createdResponse(transaction);
@@ -252,9 +360,25 @@ public class TransactionController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate endDate) {
 
-        return expenseAnalyticsUseCase.analyze(
-                authenticatedUser.id(), startDate, endDate
-        ).categorySummary();
+        log.debug(
+                "Recebida solicitação de análise por categoria para o usuário {}. "
+                        + "Período: {} até {}.",
+                authenticatedUser.id(),
+                startDate,
+                endDate
+        );
+
+        ExpenseAnalytics.CategorySummary summary =
+                expenseAnalyticsUseCase.analyze(
+                        authenticatedUser.id(), startDate, endDate
+                ).categorySummary();
+
+        log.info(
+                "Análise de despesas por categoria concluída para o usuário {}.",
+                authenticatedUser.id()
+        );
+
+        return summary;
     }
 
     @GetMapping("/analytics/day")
@@ -275,9 +399,27 @@ public class TransactionController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate endDate) {
 
-        return expenseAnalyticsUseCase.analyze(
-                authenticatedUser.id(), startDate, endDate
-        ).dailyExpenses();
+        log.debug(
+                "Recebida solicitação de análise diária para o usuário {}. "
+                        + "Período: {} até {}.",
+                authenticatedUser.id(),
+                startDate,
+                endDate
+        );
+
+        List<ExpenseAnalytics.DailyExpense> expenses =
+                expenseAnalyticsUseCase.analyze(
+                        authenticatedUser.id(), startDate, endDate
+                ).dailyExpenses();
+
+        log.info(
+                "Análise diária concluída para o usuário {}. "
+                        + "Quantidade de dias encontrados: {}.",
+                authenticatedUser.id(),
+                expenses.size()
+        );
+
+        return expenses;
     }
 
     @GetMapping("/analytics/month")
@@ -298,9 +440,27 @@ public class TransactionController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate endDate) {
 
-        return expenseAnalyticsUseCase.analyze(
-                authenticatedUser.id(), startDate, endDate
-        ).monthlyExpenses();
+        log.debug(
+                "Recebida solicitação de análise mensal para o usuário {}. "
+                        + "Período: {} até {}.",
+                authenticatedUser.id(),
+                startDate,
+                endDate
+        );
+
+        List<ExpenseAnalytics.MonthlyExpense> expenses =
+                expenseAnalyticsUseCase.analyze(
+                        authenticatedUser.id(), startDate, endDate
+                ).monthlyExpenses();
+
+        log.info(
+                "Análise mensal concluída para o usuário {}. "
+                        + "Quantidade de meses encontrados: {}.",
+                authenticatedUser.id(),
+                expenses.size()
+        );
+
+        return expenses;
     }
 
     private ResponseEntity<TransactionResponse> createdResponse(
@@ -314,7 +474,6 @@ public class TransactionController {
 
         return ResponseEntity.created(location).body(toResponse(transaction));
     }
-
 
     private TransactionResponse toResponse(Transaction transaction) {
         boolean usdQuoteAvailable =

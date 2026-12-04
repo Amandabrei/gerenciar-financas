@@ -334,8 +334,19 @@ class UserSecurityIntegrationTest {
         User user = createUser();
         String token = jwtTokenService.generateToken(user);
 
-        String tamperedToken = token.substring(0, token.length() - 1)
-                + (token.endsWith("a") ? "b" : "a");
+        String[] tokenParts = token.split("\\.");
+
+        String signature = tokenParts[2];
+
+        String tamperedSignature =
+                (signature.charAt(0) == 'A' ? "B" : "A")
+                        + signature.substring(1);
+
+        String tamperedToken = tokenParts[0]
+                + "."
+                + tokenParts[1]
+                + "."
+                + tamperedSignature;
 
         mockMvc.perform(get("/users/{id}", user.getId())
                         .header(HttpHeaders.AUTHORIZATION,

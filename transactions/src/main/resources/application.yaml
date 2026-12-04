@@ -15,10 +15,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
 
   flyway:
     enabled: true
@@ -40,3 +40,14 @@ security:
   jwt:
     public-key-path: ${JWT_PUBLIC_KEY_PATH:/app/keys/public.pem}
     issuer: gerenciar-financas-users
+
+logging:
+  level:
+    root: INFO
+    com.gerenciar.financas.transactions: DEBUG
+    org.springframework.security: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.orm.jdbc.bind: WARN
+
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{40} - %msg%n"

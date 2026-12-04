@@ -45,9 +45,15 @@ function LoginPage() {
         password,
       }
 
-      const user = await authenticateUser(credentials)
+      const response = await authenticateUser(credentials)
 
-      login(user, credentials)
+      const user = {
+        id: response.id,
+        name: response.name,
+        email: response.email,
+      }
+
+      login(user, response.accessToken)
       navigate('/', { replace: true })
     } catch (err) {
       if (axios.isAxiosError(err)) {

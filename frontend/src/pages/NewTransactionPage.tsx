@@ -30,7 +30,7 @@ const options: { value: TransactionType; label: string }[] = [
 ]
 
 function NewTransactionPage() {
-  const { credentials } = useAuth()
+  const { accessToken } = useAuth()
   const navigate = useNavigate()
   const [type, setType] = useState<TransactionType>('DEPOSIT')
   const [amount, setAmount] = useState('')
@@ -68,7 +68,7 @@ function NewTransactionPage() {
       return
     }
 
-    if (!credentials) {
+    if (!accessToken) {
       setError('Sua sessão expirou. Entre novamente.')
       return
     }
@@ -84,16 +84,16 @@ function NewTransactionPage() {
       let response: TransactionResponse
 
       if (type === 'DEPOSIT') {
-        response = await createDeposit(credentials, request)
+        response = await createDeposit(accessToken, request)
       } else if (type === 'WITHDRAWAL') {
-        response = await createWithdrawal(credentials, request)
+        response = await createWithdrawal(accessToken, request)
       } else if (type === 'PURCHASE') {
-        response = await createPurchase(credentials, {
+        response = await createPurchase(accessToken, {
           ...request,
           category: category.trim(),
         })
       } else {
-        response = await createTransfer(credentials, {
+        response = await createTransfer(accessToken, {
           ...request,
           destinationUserId: destinationUserId.trim(),
         })

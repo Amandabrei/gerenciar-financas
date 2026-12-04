@@ -56,11 +56,19 @@ function Sidebar() {
           <SwapHorizRounded />
           Transações
         </button>
-        <button type="button" className="nav-item" disabled>
+        <button
+          type="button"
+          className={`nav-item ${location.pathname.startsWith('/relatorios') ? 'active' : ''}`}
+          onClick={() => navigate('/relatorios')}
+        >
           <BarChartRounded />
           Relatórios
         </button>
-        <button type="button" className="nav-item" disabled>
+        <button
+          type="button"
+          className={`nav-item ${location.pathname.startsWith('/configuracoes') ? 'active' : ''}`}
+          onClick={() => navigate('/configuracoes')}
+        >
           <SettingsRounded />
           Configurações
         </button>

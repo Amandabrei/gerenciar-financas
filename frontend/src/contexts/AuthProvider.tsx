@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { AuthContext } from './AuthContext'
-import type { AuthCredentials, User } from '../types/user'
+import type { User } from '../types/user'
 
 interface AuthProviderProps {
   children: ReactNode
@@ -8,20 +8,20 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null)
-  const [credentials, setCredentials] = useState<AuthCredentials | null>(null)
+  const [accessToken, setAccessToken] = useState<string | null>(null)
 
-  function login(authenticatedUser: User, authCredentials: AuthCredentials) {
+  function login(authenticatedUser: User, token: string) {
     setUser(authenticatedUser)
-    setCredentials(authCredentials)
+    setAccessToken(token)
   }
 
   function logout() {
     setUser(null)
-    setCredentials(null)
+    setAccessToken(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, credentials, login, logout }}>
+    <AuthContext.Provider value={{ user, accessToken, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

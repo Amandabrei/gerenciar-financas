@@ -6,6 +6,8 @@ import com.gerenciar.financas.user.adapters.in.dto.UserResponse;
 import com.gerenciar.financas.user.application.port.in.*;
 import com.gerenciar.financas.user.core.model.User;
 import com.gerenciar.financas.user.adapters.in.dto.AuthenticateUserRequest;
+import com.gerenciar.financas.user.adapters.in.dto.LoginResponse;
+import com.gerenciar.financas.user.application.service.JwtTokenService;
 import com.gerenciar.financas.user.infrastructure.security.AuthenticatedUser;
 
 import jakarta.validation.Valid;
@@ -36,6 +38,7 @@ public class UserController {
     private final DeleteUserUseCase deleteUserUseCase;
     private final ImportUsersCsvUseCase importUsersCsvUseCase;
     private final AuthenticateUserUseCase authenticateUserUseCase;
+    private final JwtTokenService jwtTokenService;
 
     public UserController(
             CreateUserUseCase createUserUseCase,
@@ -44,7 +47,8 @@ public class UserController {
             UpdateUserUseCase updateUserUseCase,
             DeleteUserUseCase deleteUserUseCase,
             ImportUsersCsvUseCase importUsersCsvUseCase,
-            AuthenticateUserUseCase authenticateUserUseCase
+            AuthenticateUserUseCase authenticateUserUseCase,
+            JwtTokenService jwtTokenService
             ){
 
         this.createUserUseCase = createUserUseCase;
@@ -54,6 +58,7 @@ public class UserController {
         this.deleteUserUseCase = deleteUserUseCase;
         this.importUsersCsvUseCase = importUsersCsvUseCase;
         this.authenticateUserUseCase = authenticateUserUseCase;
+        this.jwtTokenService = jwtTokenService;
     }
 
     @Operation(summary = "Listar usuários")
@@ -149,9 +154,9 @@ public class UserController {
         return ResponseEntity.ok(result);
     }
 
-    @Operation(summary = "Autenticar usuário")
+    @Operation(summary = "Autenticar usuário e gerar token JWT")
     @PostMapping("/authenticate")
-    public ResponseEntity<UserResponse> authenticate(
+    public ResponseEntity<LoginResponse> authenticate(
             @Valid @RequestBody AuthenticateUserRequest request) {
 
         User user = authenticateUserUseCase.authenticate(
@@ -159,7 +164,18 @@ public class UserController {
                 request.password()
         );
 
-        return ResponseEntity.ok(UserResponse.fromDomain(user));
+        String accessToken = jwtTokenService.generateToken(user);
+
+        LoginResponse response = new LoginResponse(
+                accessToken,
+                "Bearer",
+                jwtTokenService.getExpiration(),
+                user.getId(),
+                user.getName(),
+                user.getEmail()
+        );
+
+        return ResponseEntity.ok(response);
     }
 
     private AuthenticatedUser getAuthenticatedUser(

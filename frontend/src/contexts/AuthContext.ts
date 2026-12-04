@@ -1,10 +1,10 @@
 import { createContext } from 'react'
-import type { AuthCredentials, User } from '../types/user'
+import type { User } from '../types/user'
 
 export interface AuthContextValue {
   user: User | null
-  credentials: AuthCredentials | null
-  login: (user: User, credentials: AuthCredentials) => void
+  accessToken: string | null
+  login: (user: User, accessToken: string) => void
   logout: () => void
 }
 

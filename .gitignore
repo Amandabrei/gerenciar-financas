@@ -44,3 +44,6 @@ build/
 /transactions/teste-controller.log
 /transactions/src/main/java/com/gerenciar/financas/transactions/infrastructure/config/TimeConfig.java.save
 /transactions/certs/*.cer
+
+# Chaves JWT locais (não versionar)
+/users/keys/

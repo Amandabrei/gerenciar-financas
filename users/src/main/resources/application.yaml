@@ -15,12 +15,23 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: ${DDL_AUTO:update}
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
 
 security:
   service:
     username: ${USER_SERVICE_CLIENT_USERNAME:}
     password: ${USER_SERVICE_CLIENT_PASSWORD:}
+
+logging:
+  level:
+    root: INFO
+    com.gerenciar.financas.user: DEBUG
+    org.springframework.security: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.orm.jdbc.bind: WARN
+
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{40} - %msg%n"

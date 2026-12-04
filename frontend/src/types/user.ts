@@ -15,7 +15,17 @@ export interface AuthenticateUserRequest {
   password: string
 }
 
-export interface AuthCredentials {
+export interface LoginResponse {
+  accessToken: string
+  tokenType: string
+  expiresIn: number
+  id: string
+  name: string
   email: string
-  password: string
+}
+
+export interface UpdateUserRequest {
+  name: string
+  email: string
+  password?: string
 }

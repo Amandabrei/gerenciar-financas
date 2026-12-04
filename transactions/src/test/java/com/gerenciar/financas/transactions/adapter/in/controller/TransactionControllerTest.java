@@ -1,6 +1,5 @@
 package com.gerenciar.financas.transactions.adapter.in.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gerenciar.financas.transactions.application.model.ExpenseAnalytics;
 import com.gerenciar.financas.transactions.application.port.in.CreateTransactionUseCase;
 import com.gerenciar.financas.transactions.application.port.in.ExpenseAnalyticsUseCase;
@@ -9,10 +8,7 @@ import com.gerenciar.financas.transactions.core.enums.TransactionStatus;
 import com.gerenciar.financas.transactions.core.enums.TransactionType;
 import com.gerenciar.financas.transactions.core.model.Transaction;
 import com.gerenciar.financas.transactions.infrastructure.config.TimeConfig;
-import com.gerenciar.financas.transactions.infrastructure.security.AuthenticatedUser;
-import com.gerenciar.financas.transactions.infrastructure.security.SecurityConfig;
-import com.gerenciar.financas.transactions.infrastructure.security.ServiceUnavailableAuthenticationEntryPoint;
-import com.gerenciar.financas.transactions.infrastructure.security.UserAuthenticationProvider;
+import com.gerenciar.financas.transactions.infrastructure.security.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +17,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -42,10 +39,11 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@ActiveProfiles("test")
 @WebMvcTest(TransactionController.class)
 @Import({
         SecurityConfig.class,
-        ServiceUnavailableAuthenticationEntryPoint.class,
+        JwtDecoderConfig.class,
         TimeConfig.class
 })
 class TransactionControllerTest {
@@ -53,22 +51,11 @@ class TransactionControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    /*
-     * O WebMvcTest não está disponibilizando o ObjectMapper
-     * exigido pelo ServiceUnavailableAuthenticationEntryPoint.
-     * O mock permite carregar o contexto deste teste de controller.
-     */
-    @MockitoBean
-    private ObjectMapper objectMapper;
-
     @MockitoBean
     private CreateTransactionUseCase createTransactionUseCase;
 
     @MockitoBean
     private FindTransactionUseCase findTransactionUseCase;
-
-    @MockitoBean
-    private UserAuthenticationProvider userAuthenticationProvider;
 
     @MockitoBean
     private ExpenseAnalyticsUseCase expenseAnalyticsUseCase;

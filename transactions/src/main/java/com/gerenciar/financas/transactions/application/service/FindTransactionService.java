@@ -5,12 +5,18 @@ import com.gerenciar.financas.transactions.application.port.out.TransactionRepos
 import com.gerenciar.financas.transactions.core.enums.TransactionType;
 import com.gerenciar.financas.transactions.core.model.Transaction;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public class FindTransactionService implements FindTransactionUseCase {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(FindTransactionService.class);
 
     private final TransactionRepositoryPort transactionRepositoryPort;
 
@@ -21,7 +27,18 @@ public class FindTransactionService implements FindTransactionUseCase {
 
     @Override
     public Optional<Transaction> findById(UUID transactionId) {
-        return transactionRepositoryPort.findById(transactionId);
+
+        log.debug("Iniciando consulta de transação por identificador.");
+
+        Optional<Transaction> transaction =
+                transactionRepositoryPort.findById(transactionId);
+
+        log.info(
+                "Consulta de transação concluída. Registro encontrado: {}",
+                transaction.isPresent()
+        );
+
+        return transaction;
     }
 
     @Override
@@ -31,7 +48,10 @@ public class FindTransactionService implements FindTransactionUseCase {
             LocalDateTime endDate,
             TransactionType type) {
 
-        return transactionRepositoryPort.findAllByOwnerId(ownerId)
+        log.debug("Iniciando consulta de transações com filtros.");
+
+        List<Transaction> transactions = transactionRepositoryPort
+                .findAllByOwnerId(ownerId)
                 .stream()
                 .filter(transaction ->
                         startDate == null ||
@@ -42,5 +62,12 @@ public class FindTransactionService implements FindTransactionUseCase {
                 .filter(transaction ->
                         type == null || transaction.getType() == type)
                 .toList();
+
+        log.info(
+                "Consulta de transações concluída. Registros encontrados: {}",
+                transactions.size()
+        );
+
+        return transactions;
     }
 }
